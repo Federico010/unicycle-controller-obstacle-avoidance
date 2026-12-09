@@ -42,6 +42,10 @@ DifferentialDriveControllerNode::DifferentialDriveControllerNode()
   _tf_listener = std::make_shared<tf2_ros::TransformListener>(*_tf_buffer);
 
   // TODO: Create the publishers and subscribers
+  _twist_pub = this->create_publisher<geometry_msgs::msg::Twist>(_base_link_ns + "/cmd_vel", 10);
+  _path_sub = this->create_subscription<nav_msgs::msg::Path>(_base_link_ns + "/path", 10, std::bind(&DifferentialDriveControllerNode::pathCallback, this, std::placeholders::_1));
+  _scan_sub = this->create_subscription<sensor_msgs::msg::LaserScan>(_laser_ns + "/scan", 10,std::bind(&DifferentialDriveControllerNode::laserCallback, this, std::placeholders::_1));
+  
 }
 
 void DifferentialDriveControllerNode::pathCallback(
@@ -52,16 +56,29 @@ void DifferentialDriveControllerNode::pathCallback(
     std::cout << pose.pose.position.x << " " << pose.pose.position.y << std::endl;
     
     // TODO: Read the pose quaternion and position
-    
+    std::cout << pose.pose.orientation.x << " " << pose.pose.orientation.y << " " << pose.pose.orientation.z << " " << pose.pose.orientation.w << std::endl;
+
+    geometry_msgs::msg::Point position = pose.pose.position; 
+    tf2::Quaternion quaternion(pose.pose.orientation.x, pose.pose.orientation.y, pose.pose.orientation.z, pose.pose.orientation.w); // orientation
+    tf2::Matrix3x3 m(quaternion); // convert the quaternion to a rotation matrix
+    double roll, pitch, yaw;
+    m.getRPY(roll, pitch, yaw); // obtain the RPY angles
+
+
     Eigen::Isometry2f waypoint = Eigen::Isometry2f::Identity();
+
     
     // TODO: Set the rotation and translation of the waypoint
+    waypoint.translation() = Eigen::Vector2f(position.x, position.y); // translation
+    Eigen::Rotation2Df rotation(yaw); // rotation around the z-axis
+    waypoint.rotate(rotation);
 
     waypoints.push_back(waypoint);
   }
   RCLCPP_INFO(this->get_logger(), "Received %lu waypoints", waypoints.size());
   
   // TODO: Set the waypoints in the controller
+  _controller->setWaypoints(waypoints);
 }
 
 void DifferentialDriveControllerNode::laserCallback(const sensor_msgs::msg::LaserScan::SharedPtr msg) {
@@ -90,13 +107,28 @@ void DifferentialDriveControllerNode::update() {
   }
   // Convert TransformStamped to a Eigen::Isometry2f
   // TODO: Read the pose quaternion and position
+
+  geometry_msgs::msg::Vector3 position = t.transform.translation; // position
+  tf2::Quaternion quaternion(t.transform.rotation.x, t.transform.rotation.y,t.transform.rotation.z, t.transform.rotation.w); // orientation
+  tf2::Matrix3x3 m(quaternion); // convert the quaternion to a rotation matrix
+  double roll, pitch, yaw;
+  m.getRPY(roll, pitch, yaw); // obtain the RPY angles
+
   Eigen::Isometry2f current_pose = Eigen::Isometry2f::Identity();
+
   // TODO: Set the rotation and translation of the current pose
+  current_pose.translation() = Eigen::Vector2f(position.x, position.y); // translation
+  Eigen::Rotation2Df rotation(yaw); // rotation around the z-axis
+  current_pose.rotate(rotation);
 
   _controller->update(current_pose);
   geometry_msgs::msg::Twist twist;
-  // twist.linear.x = // TODO: Get the linear velocity from the controller;
-  // twist.angular.z = // TODO: Get the angular velocity from the controller;
+
+  twist.linear.x = _controller-> getV(); // TODO: Get the linear velocity from the controller;
+
+  twist.angular.z = _controller-> getW(); // TODO: Get the angular velocity from the controller;
+  
 
   // TODO: Publish the twist
+  _twist_pub->publish(twist);
 }

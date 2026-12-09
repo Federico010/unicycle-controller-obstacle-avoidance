@@ -4,11 +4,11 @@
 class DiffDriveController {
  public:
   DiffDriveController()
-      : _max_v(0), // TODO: Tune the maximum linear velocity
-        _max_w(0), // TODO: Tune the maximum angular velocity
-        _tolerance(0), // TODO: Tune the tolerance
-        _k_rho(0), // TODO: Tune the gain for the distance to the next waypoint
-        _k_w(0), // TODO: Tune the gain for the angle to the next waypoint
+      : _max_v(1.0), // TODO: Tune the maximum linear velocity
+        _max_w(1.0), // TODO: Tune the maximum angular velocity
+        _tolerance(0.2), // TODO: Tune the tolerance
+        _k_rho(0.8), // TODO: Tune the gain for the distance to the next waypoint
+        _k_w(1.6), // TODO: Tune the gain for the angle to the next waypoint
         _done(true),
         _obstacle_avoidance(false) {}
   void update(const Eigen::Isometry2f& current_pose);

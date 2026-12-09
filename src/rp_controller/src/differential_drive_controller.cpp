@@ -10,18 +10,25 @@ void DiffDriveController::update(const Eigen::Isometry2f& current_pose) {
   std::cout << "Current pose: " << current_pose.translation().x() << " "
             << current_pose.translation().y() << std::endl;
 
-  // const auto& target_pose_in_world = // TODO: Get the target pose in the world frame;
-  // const auto& target_pose_in_robot = // TODO: Get the target pose in the robot frame;
+  const auto& target_pose_in_world = this->_waypoints[_current_waypoint]; // TODO: Get the target pose in the world frame;
+
+  //const auto& target_pose_in_robot = current_pose.rotation().inverse() * target_pose_in_world; 
+  // TODO: Get the target pose in the robot frame;
+  // This line is used for obstacle avoidance, but it causes a build error if i don't use this variable, so i commented it
+  
 
   Eigen::Vector2f delta_pos = Eigen::Vector2f::Zero();
-  // delta_pos = // TODO: Compute the delta in translation;
-  // const auto delta_yaw = // TODO: Compute the delta in rotation (atan2);
-
+  delta_pos = current_pose.translation() - target_pose_in_world.translation(); 
+  // TODO: Compute the delta in translation; 
+  auto difference = -atan2(delta_pos(1, 0),delta_pos(0, 0)) + atan2(current_pose(1, 0), current_pose(0, 0));
+  // TODO: Compute the delta in rotation (atan2); 
+  const auto delta_yaw = atan2(sin(difference),cos(difference));
   // HINT: The greater the distances to the target, the greater the velocities (use the gains)
-  // _output_v = // TODO: Compute the linear velocity;
-  // _output_w = // TODO: Compute the angular velocity;
+  _output_v = this-> _k_rho * delta_pos.norm(); // TODO: Compute the linear velocity; 
 
-
+  _output_w = this-> _k_w * delta_yaw; // TODO: Compute the angular velocity; 
+  
+  
   //***************  Begin of obstacle avoidance procedure ***************//
   if (_obstacle_avoidance) {
     // HINTS:
