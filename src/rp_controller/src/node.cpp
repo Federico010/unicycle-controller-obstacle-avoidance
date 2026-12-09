@@ -86,9 +86,9 @@ void DifferentialDriveControllerNode::laserCallback(const sensor_msgs::msg::Lase
   
   LaserScan current_scan;
   current_scan.fromROSMessage(*msg);
-  // std::vector<Eigen::Vector2f> measurements = // TODO: Convert the LaserScan to a vector of Eigen::Vector2f;
-
-  // TODO: Set the laser measurements in the controller
+  // Laser points in the scanner frame (x forward, y left): the scanner sits at the centre of the robot
+  std::vector<Eigen::Vector2f> measurements = current_scan.toCartesian();
+  _controller->setLaserMeasurements(measurements);
 }
 
 void DifferentialDriveControllerNode::update() {
