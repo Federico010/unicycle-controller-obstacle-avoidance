@@ -1,0 +1,9 @@
+ros-humble-desktop
+ros-humble-nav2-map-server
+ros-humble-tf2-tools
+python3-colcon-common-extensions
+libeigen3-dev
+libopencv-dev
+libyaml-cpp-dev
+build-essential
+cmake
